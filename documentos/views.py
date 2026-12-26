@@ -1,7 +1,9 @@
 from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import Documento
-from .serializers import DocumentoSerializer
+from .serializers import DocumentoSerializer, PerguntaSerializer
 
 
 class DocumentoListaView(generics.ListCreateAPIView):
@@ -19,3 +21,18 @@ class DocumentoDetalheView(generics.RetrieveUpdateAPIView):
 
     queryset = Documento.objects.all()
     serializer_class = DocumentoSerializer
+
+
+class PerguntarView(APIView):
+    """Responde a uma pergunta. Por enquanto, a resposta é fixa."""
+
+    def post(self, request):
+        dados = PerguntaSerializer(data=request.data)
+        dados.is_valid(raise_exception=True)  # inválido: devolve 400 e para aqui
+        pergunta = dados.validated_data["question"]
+        return Response({
+            "answer": f"Resposta de teste da API para: {pergunta}",
+            "sources": [
+                {"title": "Documento de teste", "page": 1, "snippet": "Trecho.", "distance": 0.1}
+            ],
+        })
