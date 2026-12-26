@@ -1,10 +1,13 @@
 from rest_framework import serializers
-
-from .models import Documento
-
+from .models import Documento, Unidade
 
 class DocumentoSerializer(serializers.ModelSerializer):
     """Converte Documento <-> JSON e valida os dados recebidos."""
+
+    # No JSON aparece a sigla ("CEPE"), e não o número da linha.
+    unidade = serializers.SlugRelatedField(
+        slug_field="sigla", queryset=Unidade.objects.all(), required=False, allow_null=True
+    )
 
     class Meta:
         model = Documento

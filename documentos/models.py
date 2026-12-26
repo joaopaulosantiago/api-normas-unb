@@ -1,6 +1,21 @@
 from django.db import models
 
 
+class Unidade(models.Model):
+    """Unidade da UnB, com a mesma sigla usada no SEI."""
+
+    sigla = models.CharField("sigla", max_length=50, unique=True)  # não repete
+    nome = models.CharField("nome", max_length=200)
+
+    class Meta:
+        ordering = ["sigla"]
+        verbose_name = "unidade"
+        verbose_name_plural = "unidades"
+
+    def __str__(self):
+        return f"{self.sigla} - {self.nome}"
+
+
 class Documento(models.Model):
     """Ficha de um documento da base de normas.
 
@@ -35,7 +50,14 @@ class Documento(models.Model):
     tipo = models.CharField("tipo", max_length=30, choices=Tipo.choices)
 
     # Opcionais. Texto usa só blank=True (vazio vira ""); número e data precisam de null=True.
-    unidade = models.CharField("unidade", max_length=100, blank=True)
+    unidade = models.ForeignKey(
+        Unidade,
+        verbose_name="unidade",
+        on_delete=models.PROTECT,  # não deixa apagar unidade em uso
+        related_name="documentos",
+        null=True,
+        blank=True,
+    )
     numero = models.CharField("número", max_length=20, blank=True)
     ano = models.PositiveIntegerField("ano", null=True, blank=True)
     origem = models.CharField("origem", max_length=255, blank=True)

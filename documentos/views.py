@@ -6,13 +6,6 @@ from .models import Documento
 from .serializers import DocumentoSerializer, PerguntaSerializer
 
 
-class DocumentoListaView(generics.ListCreateAPIView):
-    """GET lista os documentos; POST cadastra um novo."""
-
-    queryset = Documento.objects.all()
-    serializer_class = DocumentoSerializer
-
-
 class DocumentoDetalheView(generics.RetrieveUpdateAPIView):
     """GET mostra um documento; PUT e PATCH alteram.
 
@@ -40,9 +33,9 @@ class PerguntarView(APIView):
 class DocumentoListaView(generics.ListCreateAPIView):
     """GET lista os documentos; POST cadastra um novo."""
 
-    queryset = Documento.objects.all()
+    queryset = Documento.objects.select_related("unidade")
     serializer_class = DocumentoSerializer
-    filterset_fields = ["tipo", "status", "nivel_acesso", "unidade", "ano"]  # valor exato
-    search_fields = ["titulo", "numero", "unidade"]  # texto parecido
+    filterset_fields = ["tipo", "status", "nivel_acesso", "unidade__sigla", "ano"]  # valor exato
+    search_fields = ["titulo", "numero", "unidade__sigla", "unidade__nome"]  # texto parecido
     ordering_fields = ["titulo", "ano", "validade", "criado_em"]  # ordens permitidas
     ordering = ["-criado_em"]  # ordem padrão
