@@ -36,3 +36,13 @@ class PerguntarView(APIView):
                 {"title": "Documento de teste", "page": 1, "snippet": "Trecho.", "distance": 0.1}
             ],
         })
+
+class DocumentoListaView(generics.ListCreateAPIView):
+    """GET lista os documentos; POST cadastra um novo."""
+
+    queryset = Documento.objects.all()
+    serializer_class = DocumentoSerializer
+    filterset_fields = ["tipo", "status", "nivel_acesso", "unidade", "ano"]  # valor exato
+    search_fields = ["titulo", "numero", "unidade"]  # texto parecido
+    ordering_fields = ["titulo", "ano", "validade", "criado_em"]  # ordens permitidas
+    ordering = ["-criado_em"]  # ordem padrão
