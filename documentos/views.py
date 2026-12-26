@@ -1,9 +1,33 @@
 from rest_framework import generics
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Documento
 from .serializers import DocumentoSerializer, PerguntaSerializer
+
+
+def documentos_visiveis(usuario):
+    """Sem login, vê públicos e internos já revisados; com login, todos."""
+    documentos = Documento.objects.select_related("unidade")
+    if usuario.is_authenticated:
+        return documentos
+    return documentos.exclude(nivel_acesso=Documento.NivelAcesso.FORA).exclude(
+        status=Documento.Status.PENDENTE
+    )
+
+
+class DocumentoListaView(generics.ListCreateAPIView):
+    """GET lista os documentos; POST cadastra um novo."""
+
+    serializer_class = DocumentoSerializer
+    filterset_fields = ["tipo", "status", "nivel_acesso", "unidade__sigla", "ano"]
+    search_fields = ["titulo", "numero", "unidade__sigla", "unidade__nome"]
+    ordering_fields = ["titulo", "ano", "validade", "criado_em"]
+    ordering = ["-criado_em"]
+
+    def get_queryset(self):
+        return documentos_visiveis(self.request.user)  # aqui a regra é usada
 
 
 class DocumentoDetalheView(generics.RetrieveUpdateAPIView):
@@ -12,12 +36,16 @@ class DocumentoDetalheView(generics.RetrieveUpdateAPIView):
     Não há DELETE de propósito: documento antigo vira "revogado", não é apagado.
     """
 
-    queryset = Documento.objects.all()
     serializer_class = DocumentoSerializer
+
+    def get_queryset(self):
+        return documentos_visiveis(self.request.user)
 
 
 class PerguntarView(APIView):
     """Responde a uma pergunta. Por enquanto, a resposta é fixa."""
+
+    permission_classes = [IsAuthenticated]  # cada pergunta terá custo
 
     def post(self, request):
         dados = PerguntaSerializer(data=request.data)
@@ -29,13 +57,3 @@ class PerguntarView(APIView):
                 {"title": "Documento de teste", "page": 1, "snippet": "Trecho.", "distance": 0.1}
             ],
         })
-
-class DocumentoListaView(generics.ListCreateAPIView):
-    """GET lista os documentos; POST cadastra um novo."""
-
-    queryset = Documento.objects.select_related("unidade")
-    serializer_class = DocumentoSerializer
-    filterset_fields = ["tipo", "status", "nivel_acesso", "unidade__sigla", "ano"]  # valor exato
-    search_fields = ["titulo", "numero", "unidade__sigla", "unidade__nome"]  # texto parecido
-    ordering_fields = ["titulo", "ano", "validade", "criado_em"]  # ordens permitidas
-    ordering = ["-criado_em"]  # ordem padrão
