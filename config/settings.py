@@ -183,3 +183,8 @@ MEDIA_ROOT = BASE_DIR / "media"
 EMBEDDING_BASE_URL = config("EMBEDDING_BASE_URL", default="")
 EMBEDDING_API_KEY = config("EMBEDDING_API_KEY", default="")
 EMBEDDING_MODEL = config("EMBEDDING_MODEL", default="bge-m3")
+
+# Modelo que escreve as respostas
+CHAT_BASE_URL = config("CHAT_BASE_URL", default="")
+CHAT_API_KEY = config("CHAT_API_KEY", default="")
+CHAT_MODEL = config("CHAT_MODEL", default="qwen3:8b")

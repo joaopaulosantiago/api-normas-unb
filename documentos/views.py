@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from .busca import buscar_trechos
 from .models import Documento
+from .resposta import responder
 from .serializers import BuscaSerializer, DocumentoSerializer, PerguntaSerializer
 
 def documentos_visiveis(usuario):
@@ -43,20 +44,16 @@ class DocumentoDetalheView(generics.RetrieveUpdateAPIView):
 
 
 class PerguntarView(APIView):
-    """Responde a uma pergunta. Por enquanto, a resposta é fixa."""
+    """Responde a uma pergunta com base nas normas, citando as fontes."""
 
-    permission_classes = [IsAuthenticated]  # cada pergunta terá custo
+    permission_classes = [IsAuthenticated]  # ocupa o modelo de linguagem
 
     def post(self, request):
         dados = PerguntaSerializer(data=request.data)
         dados.is_valid(raise_exception=True)  # inválido: devolve 400 e para aqui
-        pergunta = dados.validated_data["question"]
-        return Response({
-            "answer": f"Resposta de teste da API para: {pergunta}",
-            "sources": [
-                {"title": "Documento de teste", "page": 1, "snippet": "Trecho.", "distance": 0.1}
-            ],
-        })
+        return Response(
+            responder(dados.validated_data["question"], documentos_visiveis(request.user))
+        )
 
 class BuscarView(APIView):
     """Busca trechos por significado. Exemplo: ?q=horas complementares"""

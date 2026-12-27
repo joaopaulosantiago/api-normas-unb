@@ -29,6 +29,8 @@ def tratar_erro(exc, context):
         logger.error("erro inesperado", exc_info=exc)
         set_rollback()
         resposta = Response(status=500)
+    elif resposta.status_code >= 500:
+        logger.error("serviço indisponível", exc_info=exc)
 
     codigo, mensagem = ERROS.get(resposta.status_code, ("erro", "Não foi possível atender."))
     erro = {"codigo": codigo, "mensagem": mensagem, "id_requisicao": id_requisicao.get()}
