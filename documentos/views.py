@@ -1,11 +1,11 @@
 from rest_framework import generics
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .busca import buscar_trechos
 from .models import Documento
-from .serializers import DocumentoSerializer, PerguntaSerializer
-
+from .serializers import BuscaSerializer, DocumentoSerializer, PerguntaSerializer
 
 def documentos_visiveis(usuario):
     """Sem login, vê públicos e internos já revisados; com login, todos."""
@@ -56,4 +56,31 @@ class PerguntarView(APIView):
             "sources": [
                 {"title": "Documento de teste", "page": 1, "snippet": "Trecho.", "distance": 0.1}
             ],
+        })
+
+class BuscarView(APIView):
+    """Busca trechos por significado. Exemplo: ?q=horas complementares"""
+
+    permission_classes = [AllowAny]  # leitura é livre
+
+    def get(self, request):
+        dados = BuscaSerializer(data=request.query_params)
+        dados.is_valid(raise_exception=True)
+        trechos = buscar_trechos(
+            dados.validated_data["q"],
+            documentos_visiveis(request.user),
+            dados.validated_data["quantidade"],
+        )
+        return Response({
+            "resultados": [
+                {
+                    "documento_id": trecho.documento_id,
+                    "titulo": trecho.documento.titulo,
+                    "pagina": trecho.pagina,
+                    "texto": trecho.texto,
+                    "similaridade": round(1 - trecho.distancia, 3),
+                    "origem": trecho.documento.origem,
+                }
+                for trecho in trechos
+            ]
         })

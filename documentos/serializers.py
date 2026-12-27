@@ -38,3 +38,9 @@ class PerguntaSerializer(serializers.Serializer):
     """Valida a pergunta. Não tem model: nada é gravado."""
 
     question = serializers.CharField(max_length=4000)
+
+class BuscaSerializer(serializers.Serializer):
+    """Valida os parâmetros da busca."""
+
+    q = serializers.CharField(max_length=500)
+    quantidade = serializers.IntegerField(min_value=1, max_value=20, default=5)

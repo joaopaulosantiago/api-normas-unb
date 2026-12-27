@@ -18,6 +18,7 @@ ERROS = {
     415: ("formato_nao_aceito", "Envie os dados em JSON."),
     429: ("limite_excedido", "Muitos pedidos. Tente de novo mais tarde."),
     500: ("erro_interno", "Erro na API. Informe o id_requisicao ao responsável."),
+    503: ("ia_indisponivel", "O serviço de IA não respondeu. Tente de novo em instantes."),    
 }
 
 
