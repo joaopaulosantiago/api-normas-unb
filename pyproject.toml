@@ -9,6 +9,9 @@ dependencies = [
     "django-filter>=26.2",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
+    "openai>=3.76.1",
+    "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.11",
+    "pypdf>=7.4.2",
     "python-decouple>=3.8",
 ]

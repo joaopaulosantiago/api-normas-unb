@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from pgvector.django import VectorField
 
 from .arquivos import calcular_hash, conferir_pdf
 
@@ -81,6 +82,7 @@ class Documento(models.Model):
         "arquivo PDF", upload_to="documentos/", blank=True, validators=[conferir_pdf]
     )
     hash = models.CharField("hash", max_length=64, unique=True, null=True, editable=False)
+    hash_processado = models.CharField(max_length=64, blank=True, editable=False)    
 
     # Preenchidos pelo Django.
     criado_em = models.DateTimeField("criado em", auto_now_add=True)
@@ -102,3 +104,20 @@ class Documento(models.Model):
             repetido = Documento.objects.filter(hash=self.hash).exclude(pk=self.pk).first()
             if repetido:
                 raise ValidationError({"arquivo": f"Este PDF já está no documento {repetido.pk}."})
+
+class Trecho(models.Model):
+    """Pedaço do texto de um documento, com o vetor do seu significado."""
+
+    documento = models.ForeignKey(Documento, on_delete=models.CASCADE, related_name="trechos")
+    pagina = models.PositiveIntegerField("página")
+    ordem = models.PositiveIntegerField("ordem")
+    texto = models.TextField("texto")
+    vetor = VectorField(dimensions=1024)  # tamanho do vetor do bge-m3
+
+    class Meta:
+        ordering = ["documento", "ordem"]
+        verbose_name = "trecho"
+        verbose_name_plural = "trechos"
+
+    def __str__(self):
+        return f"{self.documento} - p. {self.pagina}"

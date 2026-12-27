@@ -178,3 +178,8 @@ LOGGING = {
 
 # PDFs enviados. A pasta não vai para o GitHub.
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Modelo que transforma texto em vetores
+EMBEDDING_BASE_URL = config("EMBEDDING_BASE_URL", default="")
+EMBEDDING_API_KEY = config("EMBEDDING_API_KEY", default="")
+EMBEDDING_MODEL = config("EMBEDDING_MODEL", default="bge-m3")
