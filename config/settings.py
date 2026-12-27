@@ -40,6 +40,7 @@ INSTALLED_APPS = [
 ]
 
 REST_FRAMEWORK = {
+    "EXCEPTION_HANDLER": "config.erros.tratar_erro",
     # Como a API reconhece quem está pedindo
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -61,6 +62,7 @@ REST_FRAMEWORK = {
 }
 
 MIDDLEWARE = [
+    'config.logs.LogRequisicaoMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -144,5 +146,31 @@ STATIC_URL = 'static/'
 MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    },
+}
+
+# Logs: uma linha JSON por pedido, no terminal e em logs/api.log
+PASTA_LOGS = BASE_DIR / "logs"
+PASTA_LOGS.mkdir(exist_ok=True)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "json": {"()": "config.logs.FormatadorJson"},
+    },
+    "handlers": {
+        "terminal": {"class": "logging.StreamHandler", "formatter": "json"},
+        "arquivo": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": PASTA_LOGS / "api.log",
+            "maxBytes": 5 * 1024 * 1024,  # ao chegar a 5 MB, começa outro arquivo
+            "backupCount": 5,  # guarda os 5 anteriores
+            "encoding": "utf-8",
+            "formatter": "json",
+        },
+    },
+    "loggers": {
+        "api": {"handlers": ["terminal", "arquivo"], "level": "INFO", "propagate": False},
     },
 }
