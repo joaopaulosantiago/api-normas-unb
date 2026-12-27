@@ -175,3 +175,6 @@ LOGGING = {
         "api": {"handlers": ["terminal", "arquivo"], "level": "INFO", "propagate": False},
     },
 }
+
+# PDFs enviados. A pasta não vai para o GitHub.
+MEDIA_ROOT = BASE_DIR / "media"

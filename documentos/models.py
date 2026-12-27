@@ -1,4 +1,7 @@
+from django.core.exceptions import ValidationError
 from django.db import models
+
+from .arquivos import calcular_hash, conferir_pdf
 
 
 class Unidade(models.Model):
@@ -74,6 +77,11 @@ class Documento(models.Model):
         default=NivelAcesso.INTERNO,  # regra: na dúvida, interno
     )
 
+    arquivo = models.FileField(
+        "arquivo PDF", upload_to="documentos/", blank=True, validators=[conferir_pdf]
+    )
+    hash = models.CharField("hash", max_length=64, unique=True, null=True, editable=False)
+
     # Preenchidos pelo Django.
     criado_em = models.DateTimeField("criado em", auto_now_add=True)
     atualizado_em = models.DateTimeField("atualizado em", auto_now=True)
@@ -85,3 +93,12 @@ class Documento(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    def clean(self):
+        """Calcula o hash e recusa um PDF que já está na base."""
+        super().clean()
+        self.hash = calcular_hash(self.arquivo) if self.arquivo else None
+        if self.hash:
+            repetido = Documento.objects.filter(hash=self.hash).exclude(pk=self.pk).first()
+            if repetido:
+                raise ValidationError({"arquivo": f"Este PDF já está no documento {repetido.pk}."})

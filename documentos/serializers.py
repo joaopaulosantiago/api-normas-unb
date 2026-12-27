@@ -1,5 +1,8 @@
+from django.core.exceptions import ValidationError
 from rest_framework import serializers
+
 from .models import Documento, Unidade
+
 
 class DocumentoSerializer(serializers.ModelSerializer):
     """Converte Documento <-> JSON e valida os dados recebidos."""
@@ -13,9 +16,22 @@ class DocumentoSerializer(serializers.ModelSerializer):
         model = Documento
         fields = [
             "id", "titulo", "tipo", "unidade", "numero", "ano", "origem",
-            "validade", "status", "nivel_acesso", "criado_em", "atualizado_em",
+            "validade", "status", "nivel_acesso", "arquivo", "hash",
+            "criado_em", "atualizado_em",
         ]
-        read_only_fields = ["id", "criado_em", "atualizado_em"]
+        read_only_fields = ["id", "hash", "criado_em", "atualizado_em"]
+        extra_kwargs = {"arquivo": {"write_only": True}}  # recebe, mas não devolve
+
+    def validate(self, dados):
+        """Usa a mesma conferência de PDF repetido do model."""
+        if "arquivo" in dados:
+            rascunho = Documento(pk=getattr(self.instance, "pk", None), arquivo=dados["arquivo"])
+            try:
+                rascunho.clean()
+            except ValidationError as erro:
+                raise serializers.ValidationError(erro.message_dict) from erro
+            dados["hash"] = rascunho.hash
+        return dados
 
 
 class PerguntaSerializer(serializers.Serializer):
