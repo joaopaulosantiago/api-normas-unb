@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -6,7 +7,13 @@ from rest_framework.views import APIView
 from .busca import buscar_trechos
 from .models import Documento
 from .resposta import responder
-from .serializers import BuscaSerializer, DocumentoSerializer, PerguntaSerializer
+from .serializers import (
+    BuscaSerializer,
+    DocumentoSerializer,
+    PerguntaSerializer,
+    RespostaSerializer,
+    ResultadosSerializer,
+)
 
 def documentos_visiveis(usuario):
     """Sem login, vê públicos e internos já revisados; com login, todos."""
@@ -48,6 +55,7 @@ class PerguntarView(APIView):
 
     permission_classes = [IsAuthenticated]  # ocupa o modelo de linguagem
 
+    @extend_schema(request=PerguntaSerializer, responses=RespostaSerializer, tags=["normas (IA)"])
     def post(self, request):
         dados = PerguntaSerializer(data=request.data)
         dados.is_valid(raise_exception=True)  # inválido: devolve 400 e para aqui
@@ -59,7 +67,9 @@ class BuscarView(APIView):
     """Busca trechos por significado. Exemplo: ?q=horas complementares"""
 
     permission_classes = [AllowAny]  # leitura é livre
-
+    @extend_schema(
+        parameters=[BuscaSerializer], responses=ResultadosSerializer, tags=["normas (IA)"]
+    )
     def get(self, request):
         dados = BuscaSerializer(data=request.query_params)
         dados.is_valid(raise_exception=True)

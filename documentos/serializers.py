@@ -44,3 +44,28 @@ class BuscaSerializer(serializers.Serializer):
 
     q = serializers.CharField(max_length=500)
     quantidade = serializers.IntegerField(min_value=1, max_value=20, default=5)
+
+# Só para a documentação: mostram no Swagger o formato das respostas.
+class FonteSerializer(serializers.Serializer):
+    title = serializers.CharField()
+    page = serializers.IntegerField()
+    snippet = serializers.CharField()
+    distance = serializers.FloatField()
+
+
+class RespostaSerializer(serializers.Serializer):
+    answer = serializers.CharField()
+    sources = FonteSerializer(many=True)
+
+
+class ResultadoSerializer(serializers.Serializer):
+    documento_id = serializers.IntegerField()
+    titulo = serializers.CharField()
+    pagina = serializers.IntegerField()
+    texto = serializers.CharField()
+    similaridade = serializers.FloatField()
+    origem = serializers.CharField()
+
+
+class ResultadosSerializer(serializers.Serializer):
+    resultados = ResultadoSerializer(many=True)

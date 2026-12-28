@@ -38,9 +38,11 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "documentos",
+    "drf_spectacular",    
 ]
 
 REST_FRAMEWORK = {
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",    
     "EXCEPTION_HANDLER": "config.erros.tratar_erro",
     # Como a API reconhece quem está pedindo
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -188,3 +190,11 @@ EMBEDDING_MODEL = config("EMBEDDING_MODEL", default="bge-m3")
 CHAT_BASE_URL = config("CHAT_BASE_URL", default="")
 CHAT_API_KEY = config("CHAT_API_KEY", default="")
 CHAT_MODEL = config("CHAT_MODEL", default="qwen3:8b")
+
+# Documentação automática (Swagger)
+SPECTACULAR_SETTINGS = {
+    "TITLE": "API de Normas da UnB",
+    "DESCRIPTION": "Busca e perguntas sobre normas e procedimentos da Universidade de Brasília.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}
