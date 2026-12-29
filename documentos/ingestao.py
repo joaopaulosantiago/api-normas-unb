@@ -5,7 +5,7 @@ from django.db import transaction
 from openai import OpenAI
 from pypdf import PdfReader
 
-from .models import Trecho
+from .models import Documento, Trecho
 
 TAMANHO = 1000  # letras por trecho
 SOBRA = 150  # pedaço repetido entre um trecho e o próximo, para não cortar a ideia
@@ -63,6 +63,8 @@ def processar(documento):
     vetores = gerar_vetores([texto for _, texto in partes])
 
     with transaction.atomic():  # ou grava tudo, ou não grava nada
+        # Trava a ficha: se dois processos lerem o mesmo PDF, um espera o outro
+        Documento.objects.select_for_update().get(pk=documento.pk)
         documento.trechos.all().delete()
         Trecho.objects.bulk_create(
             Trecho(documento=documento, pagina=pagina, ordem=ordem, texto=texto, vetor=vetor)
