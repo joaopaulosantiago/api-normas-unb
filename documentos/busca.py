@@ -25,8 +25,10 @@ def buscar_trechos(pergunta, documentos, quantidade=5):
         raise IAIndisponivel() from erro
 
     # Só entra na resposta o que está valendo hoje
-    em_vigor = documentos.filter(status=Documento.Status.VIGENTE).filter(
-        Q(validade__isnull=True) | Q(validade__gte=timezone.localdate())
+    em_vigor = (
+        documentos.filter(status=Documento.Status.VIGENTE)
+        .exclude(nivel_acesso=Documento.NivelAcesso.FORA)
+        .filter(Q(validade__isnull=True) | Q(validade__gte=timezone.localdate()))
     )
     return (
         Trecho.objects.filter(documento__in=em_vigor)
