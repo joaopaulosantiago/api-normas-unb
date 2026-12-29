@@ -8,6 +8,7 @@ x-ambiente: &ambiente
   DEBUG: "False"
   ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
   CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+  HTTPS: ${HTTPS:-False}
   DATABASE_URL: postgres://api_normas:${SERVICE_PASSWORD_BANCO}@banco:5432/api_normas
   EMBEDDING_BASE_URL: ${OLLAMA_BASE_URL:?}
   EMBEDDING_API_KEY: ${OLLAMA_API_KEY:?}
