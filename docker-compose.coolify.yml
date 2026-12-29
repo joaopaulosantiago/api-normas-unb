@@ -1,0 +1,77 @@
+# Publicação no Coolify. Para rodar no seu computador, use o docker-compose.yml.
+#
+# SERVICE_PASSWORD_...: o Coolify gera cada senha uma vez e a guarda.
+# OLLAMA_API_KEY: a única que precisa ser preenchida à mão, no painel do Coolify.
+
+x-ambiente: &ambiente
+  SECRET_KEY: ${SERVICE_PASSWORD_64_DJANGO}
+  DEBUG: "False"
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-127.0.0.1,localhost}
+  CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+  DATABASE_URL: postgres://api_normas:${SERVICE_PASSWORD_BANCO}@banco:5432/api_normas
+  EMBEDDING_BASE_URL: ${OLLAMA_BASE_URL:?}
+  EMBEDDING_API_KEY: ${OLLAMA_API_KEY:?}
+  EMBEDDING_MODEL: bge-m3
+  CHAT_BASE_URL: ${OLLAMA_BASE_URL:?}
+  CHAT_API_KEY: ${OLLAMA_API_KEY:?}
+  CHAT_MODEL: ${CHAT_MODEL:-qwen3:8b}
+  ORACULO_USUARIO: oraculo
+  ORACULO_SENHA: ${SERVICE_PASSWORD_64_ORACULO}
+
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    command:
+      - sh
+      - -c
+      - >-
+        python manage.py migrate
+        && python manage.py importar_unidades
+        && python manage.py criar_usuario_oraculo
+        && exec gunicorn config.wsgi --bind 0.0.0.0:8000 --workers 1 --threads 8 --timeout 180
+    ports:
+      - "${API_PORTA_HOST:-8095}:8000"
+    environment: *ambiente
+    volumes:
+      - pdfs:/app/media
+    depends_on:
+      banco:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/documentos/', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  # Lê sozinho os PDFs novos e gera os trechos e vetores
+  processador:
+    build: .
+    restart: unless-stopped
+    command: ["python", "manage.py", "processar_documentos", "--continuo"]
+    environment: *ambiente
+    volumes:
+      - pdfs:/app/media
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Só a API e o processador enxergam o banco: nenhuma porta é aberta para fora
+  banco:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: api_normas
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_BANCO}
+      POSTGRES_DB: api_normas
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_normas"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pdfs:
+  banco:
