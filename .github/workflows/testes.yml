@@ -1,0 +1,26 @@
+name: Testes
+
+on: push
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SECRET_KEY: chave-usada-somente-nos-testes-do-github-actions
+      CHAT_MODEL: qwen3:0.6b
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sobe a API, o banco e o Ollama
+        run: docker compose up -d --build
+      - name: Espera a API responder
+        run: timeout 120 sh -c 'until curl -sf http://127.0.0.1:8000/v1/documentos/; do sleep 3; done'
+      - name: Roda os testes
+        run: docker compose exec -T api python manage.py test
+      - name: Carrega os exemplos
+        run: docker compose exec -T api python manage.py carregar_exemplos
+      - name: Busca por significado
+        run: curl -sf "http://127.0.0.1:8000/v1/normas/buscar/?q=aulas" | grep Calend
+      - name: Mostra os logs se algo falhar
+        if: failure()
+        run: docker compose logs --tail 80

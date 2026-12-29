@@ -1,0 +1,62 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:?Preencha a SECRET_KEY no arquivo .env}
+      DEBUG: "False"
+      ALLOWED_HOSTS: 127.0.0.1,localhost
+      DATABASE_URL: postgres://api_normas:api_normas@banco:5432/api_normas
+      EMBEDDING_BASE_URL: http://ollama:11434/v1
+      EMBEDDING_API_KEY: ollama
+      EMBEDDING_MODEL: bge-m3
+      CHAT_BASE_URL: http://ollama:11434/v1
+      CHAT_API_KEY: ollama
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:8b}
+    volumes:
+      - pdfs:/app/media
+    depends_on:
+      banco:
+        condition: service_healthy
+      modelos:
+        condition: service_completed_successfully
+
+  # Só a API enxerga o banco: nenhuma porta é aberta para fora
+  banco:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: api_normas
+      POSTGRES_PASSWORD: api_normas
+      POSTGRES_DB: api_normas
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_normas"]
+      interval: 5s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  # Baixa os modelos na primeira vez e termina
+  modelos:
+    image: ollama/ollama
+    environment:
+      OLLAMA_HOST: ollama:11434
+      CHAT_MODEL: ${CHAT_MODEL:-qwen3:8b}
+    entrypoint: ["sh", "-c", "ollama pull bge-m3 && ollama pull $$CHAT_MODEL"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+
+volumes:
+  pdfs:
+  banco:
+  ollama:
