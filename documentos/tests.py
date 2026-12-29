@@ -10,6 +10,7 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.core.management import CommandError, call_command
 from django.core.files.uploadedfile import SimpleUploadedFile
 from openai import OpenAIError
@@ -49,6 +50,7 @@ class BaseTeste(APITestCase):
     def setUp(self):
         logging.disable(logging.CRITICAL)  # não suja o log com erros provocados
         self.addCleanup(logging.disable, logging.NOTSET)
+        cache.clear()  # zera a contagem do limite de pedidos
 
 
 class AcessoTeste(BaseTeste):
@@ -183,6 +185,29 @@ class IATeste(BaseTeste):
         dados = {"question": "Quantas horas?", "messages": conversa}
         resposta = self.client.post(PERGUNTAR, dados, format="json")
         self.assertEqual(resposta.status_code, 400)
+
+
+class LimiteTeste(BaseTeste):
+    """Pedidos demais recebem 429, no formato de erro da API."""
+
+    def entrar(self, endereco):
+        login = {"username": "admin", "password": "errada"}
+        return self.client.post("/v1/token/", login, headers={"CF-Connecting-IP": endereco})
+
+    def test_muitas_tentativas_de_login_sao_barradas(self):
+        for _ in range(10):
+            self.assertEqual(self.entrar("203.0.113.1").status_code, 401)
+        resposta = self.entrar("203.0.113.1")
+        self.assertEqual(resposta.status_code, 429)
+        self.assertEqual(resposta.json()["erro"]["codigo"], "limite_excedido")
+
+    def test_o_limite_e_contado_por_endereco(self):
+        for _ in range(11):
+            self.entrar("203.0.113.1")
+        self.assertEqual(self.entrar("203.0.113.2").status_code, 401)
+
+    def test_endereco_puro_abre_a_documentacao(self):
+        self.assertRedirects(self.client.get("/"), "/v1/docs/")
 
 
 class UsuarioOraculoTeste(BaseTeste):
