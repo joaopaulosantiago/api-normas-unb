@@ -24,6 +24,10 @@ DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=Csv())
 # Endereços https que podem enviar formulários (necessário no admin atrás do Cloudflare)
 CSRF_TRUSTED_ORIGINS = config("CSRF_TRUSTED_ORIGINS", default="", cast=Csv())
+# Ligue quando a API tiver https: o login do admin só viaja por conexão protegida
+HTTPS = config("HTTPS", default=False, cast=bool)
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = HTTPS
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if HTTPS else None
 
 # Application definition
 
@@ -61,6 +65,18 @@ REST_FRAMEWORK = {
     # Paginação
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 10,
+    # Limite de pedidos. Acima dele, a API responde 429
+    "DEFAULT_THROTTLE_CLASSES": [
+        "config.limites.LimiteVisitante",
+        "config.limites.LimiteUsuario",
+        "config.limites.LimitePorRota",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "60/min",
+        "user": "120/min",
+        "ia": "30/min",  # busca e perguntas ocupam a placa de vídeo
+        "login": "10/min",
+    },
 }
 
 MIDDLEWARE = [

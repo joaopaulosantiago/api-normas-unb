@@ -54,6 +54,7 @@ class PerguntarView(APIView):
     """Responde a uma pergunta com base nas normas, citando as fontes."""
 
     permission_classes = [IsAuthenticated]  # ocupa o modelo de linguagem
+    throttle_scope = "ia"
 
     @extend_schema(request=PerguntaSerializer, responses=RespostaSerializer, tags=["normas (IA)"])
     def post(self, request):
@@ -72,6 +73,8 @@ class BuscarView(APIView):
     """Busca trechos por significado. Exemplo: ?q=horas complementares"""
 
     permission_classes = [AllowAny]  # leitura é livre
+    throttle_scope = "ia"
+
     @extend_schema(
         parameters=[BuscaSerializer], responses=ResultadosSerializer, tags=["normas (IA)"]
     )
