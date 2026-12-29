@@ -15,8 +15,8 @@ INSTRUCOES = (
 NAO_ENCONTRADO = "Não encontrei essa informação na base."
 
 
-def perguntar_ao_modelo(pergunta, trechos):
-    """Envia as instruções, os trechos e a pergunta ao modelo de linguagem."""
+def perguntar_ao_modelo(pergunta, trechos, conversa=()):
+    """Envia as instruções, a conversa, os trechos e a pergunta ao modelo de linguagem."""
     contexto = "\n\n---\n\n".join(
         f"[{trecho.documento.titulo}, p. {trecho.pagina}]\n{trecho.texto}" for trecho in trechos
     )
@@ -28,6 +28,7 @@ def perguntar_ao_modelo(pergunta, trechos):
             reasoning_effort="none",  # responde direto, sem "pensar" antes
             messages=[
                 {"role": "system", "content": INSTRUCOES},
+                *conversa,
                 {"role": "user", "content": f"TRECHOS:\n\n{contexto}\n\nPERGUNTA: {pergunta}"},
             ],
         )
@@ -39,13 +40,13 @@ def perguntar_ao_modelo(pergunta, trechos):
     return texto
 
 
-def responder(pergunta, documentos):
+def responder(pergunta, documentos, conversa=()):
     """Busca os trechos, pergunta ao modelo e devolve a resposta com as fontes."""
     trechos = list(buscar_trechos(pergunta, documentos, quantidade=4))
     if not trechos:
         return {"answer": NAO_ENCONTRADO, "sources": []}
 
-    resposta = perguntar_ao_modelo(pergunta, trechos)
+    resposta = perguntar_ao_modelo(pergunta, trechos, conversa)
     if resposta.startswith(NAO_ENCONTRADO):
         return {"answer": resposta, "sources": []}
     return {

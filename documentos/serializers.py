@@ -34,10 +34,20 @@ class DocumentoSerializer(serializers.ModelSerializer):
         return dados
 
 
+class MensagemSerializer(serializers.Serializer):
+    """Uma mensagem anterior da conversa."""
+
+    role = serializers.ChoiceField(choices=["user", "assistant"])
+    content = serializers.CharField(max_length=8000)
+
+
 class PerguntaSerializer(serializers.Serializer):
     """Valida a pergunta. Não tem model: nada é gravado."""
 
     question = serializers.CharField(max_length=4000)
+    # Opcional: a conversa até aqui, para entender "e no segundo semestre?"
+    messages = MensagemSerializer(many=True, required=False, max_length=10)
+
 
 class BuscaSerializer(serializers.Serializer):
     """Valida os parâmetros da busca."""

@@ -60,8 +60,13 @@ class PerguntarView(APIView):
         dados = PerguntaSerializer(data=request.data)
         dados.is_valid(raise_exception=True)  # inválido: devolve 400 e para aqui
         return Response(
-            responder(dados.validated_data["question"], documentos_visiveis(request.user))
+            responder(
+                dados.validated_data["question"],
+                documentos_visiveis(request.user),
+                dados.validated_data.get("messages", ()),
+            )
         )
+
 
 class BuscarView(APIView):
     """Busca trechos por significado. Exemplo: ?q=horas complementares"""
