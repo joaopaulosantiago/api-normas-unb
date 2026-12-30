@@ -43,9 +43,26 @@ def perguntar_ao_modelo(pergunta, trechos, conversa=()):
     return texto
 
 
+def escolher_trechos(pergunta, documentos, conversa=()):
+    """Busca pela pergunta e, se houver conversa, também por ela junto da pergunta anterior.
+
+    Assim "e do segundo semestre?" encontra o calendário, e mudar de assunto continua funcionando.
+    """
+    anteriores = [m["content"] for m in conversa if m["role"] == "user"]
+    if not anteriores:
+        return list(buscar_trechos(pergunta, documentos, TRECHOS_POR_PERGUNTA))
+    metade = TRECHOS_POR_PERGUNTA // 2
+    com_anterior = f"{anteriores[-1][:500]} {pergunta}"
+    trechos = {}
+    for texto in (com_anterior, pergunta):
+        for trecho in buscar_trechos(texto, documentos, metade):
+            trechos.setdefault(trecho.pk, trecho)  # não repete o que as duas buscas trouxerem
+    return list(trechos.values())
+
+
 def responder(pergunta, documentos, conversa=()):
     """Busca os trechos, pergunta ao modelo e devolve a resposta com as fontes."""
-    trechos = list(buscar_trechos(pergunta, documentos, quantidade=TRECHOS_POR_PERGUNTA))
+    trechos = escolher_trechos(pergunta, documentos, conversa)
     if not trechos:
         return {"answer": NAO_ENCONTRADO, "sources": []}
 
