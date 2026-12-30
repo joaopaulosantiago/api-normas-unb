@@ -14,6 +14,7 @@ INSTRUCOES = (
     "em no máximo 150 palavras. Se houver muitos itens, resuma os principais."
 )
 NAO_ENCONTRADO = "Não encontrei essa informação na base."
+TRECHOS_POR_PERGUNTA = 8
 
 
 def perguntar_ao_modelo(pergunta, trechos, conversa=()):
@@ -44,7 +45,7 @@ def perguntar_ao_modelo(pergunta, trechos, conversa=()):
 
 def responder(pergunta, documentos, conversa=()):
     """Busca os trechos, pergunta ao modelo e devolve a resposta com as fontes."""
-    trechos = list(buscar_trechos(pergunta, documentos, quantidade=4))
+    trechos = list(buscar_trechos(pergunta, documentos, quantidade=TRECHOS_POR_PERGUNTA))
     if not trechos:
         return {"answer": NAO_ENCONTRADO, "sources": []}
 
