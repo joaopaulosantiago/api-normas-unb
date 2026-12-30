@@ -9,6 +9,7 @@ from datetime import date
 from io import StringIO
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import CommandError, call_command
@@ -16,8 +17,9 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from openai import OpenAIError
 from rest_framework.test import APITestCase
 
-from .ingestao import TAMANHO, cortar
+from .ingestao import TAMANHO, VERSAO, cortar, extrair_quadros, juntar
 from .models import Documento, Trecho
+from .tabelas import extrair_frases
 
 DOCUMENTOS = "/v1/documentos/"
 BUSCAR = "/v1/normas/buscar/"
@@ -243,3 +245,55 @@ class CorteTeste(BaseTeste):
         self.assertTrue(all(len(trecho) <= TAMANHO for trecho in trechos))
         encontradas = {palavra for trecho in trechos for palavra in trecho.split()}
         self.assertEqual(encontradas, set(palavras))
+
+    def test_frases_dos_quadros_nao_sao_partidas(self):
+        frases = [f"{'x' * 400} {n}." for n in range(5)]
+        trechos = juntar(frases)
+        self.assertEqual(" ".join(trechos), " ".join(frases))
+        self.assertTrue(all(trecho.endswith(".") for trecho in trechos))
+        self.assertEqual(len(trechos), 3)
+
+
+class QuadroTeste(BaseTeste):
+    """Cada linha de um quadro do PDF vira uma frase completa."""
+
+    def ler(self, nome):
+        with open(settings.BASE_DIR / "exemplos" / nome, "rb") as pdf:
+            return extrair_frases(pdf)
+
+    def test_celula_mesclada_vale_para_todas_as_linhas(self):
+        frases = self.ler("regulamento_atividades_complementares.pdf")[4]
+        self.assertEqual(len(frases), 7)
+        self.assertIn(
+            "Grupo: 2; Atividades: Oficinas e cursos, 2.2. mais de 8 horas e menos 40 horas; "
+            "Requisito: Certificado de participação; Pontuação Por Atividade: 30 pontos; "
+            "Pontuação Max. por Grupo: 240; Num. Máximo Créditos/ Grupo: 4.",
+            frases,
+        )
+
+    def test_titulo_dentro_do_quadro_acompanha_as_linhas(self):
+        frases = self.ler("calendario_academico_2027.pdf")[1]
+        self.assertIn(
+            "2º Semestre de 2027: Período de aulas, 9/8/2027 até 16/12/2027 (107 dias letivos).",
+            frases,
+        )
+
+
+    def test_falha_nos_quadros_nao_impede_a_leitura_do_pdf(self):
+        with patch("documentos.ingestao.extrair_frases", side_effect=ValueError("quebrado")):
+            self.assertEqual(extrair_quadros(None), {})
+
+
+class FilaTeste(BaseTeste):
+    """O que o processador precisa ler."""
+
+    def test_pdf_lido_por_versao_antiga_volta_para_a_fila(self):
+        fichas = Documento.objects.filter(pk=self.regulamento.pk)
+        fichas.update(arquivo="x.pdf", hash="a", hash_processado="a", versao_leitura=VERSAO)
+        with patch("documentos.management.commands.processar_documentos.processar") as processar:
+            call_command("processar_documentos", stdout=StringIO())
+            processar.assert_not_called()
+            fichas.update(versao_leitura=VERSAO - 1)
+            processar.return_value = 1
+            call_command("processar_documentos", stdout=StringIO())
+            processar.assert_called_once()

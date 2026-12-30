@@ -4,12 +4,12 @@ from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from django.db.models import F
 
-from documentos.ingestao import processar
+from documentos.ingestao import VERSAO, processar
 from documentos.models import Documento
 
 
 class Command(BaseCommand):
-    help = "Gera trechos e vetores dos PDFs novos ou trocados."
+    help = "Gera trechos e vetores dos PDFs novos, trocados ou lidos por uma versão antiga."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -36,7 +36,9 @@ class Command(BaseCommand):
 
     def processar_pendentes(self):
         """Processa cada PDF novo ou trocado e devolve quantos encontrou."""
-        pendentes = Documento.objects.exclude(arquivo="").exclude(hash_processado=F("hash"))
+        pendentes = Documento.objects.exclude(arquivo="").exclude(
+            hash_processado=F("hash"), versao_leitura=VERSAO
+        )
         for documento in pendentes:
             try:
                 total = processar(documento)

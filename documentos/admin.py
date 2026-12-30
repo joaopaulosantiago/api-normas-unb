@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.db.models import Count
 
+from .ingestao import VERSAO
 from .models import Documento, Unidade
 
 
@@ -25,7 +26,7 @@ class DocumentoAdmin(admin.ModelAdmin):
         """Mostra se o PDF já virou trechos que a busca consegue encontrar."""
         if not documento.arquivo:
             return "Sem PDF"
-        if documento.hash_processado != documento.hash:
+        if documento.hash_processado != documento.hash or documento.versao_leitura != VERSAO:
             return "Na fila"
         if not documento.total_trechos:
             return "Sem texto (escaneado?)"

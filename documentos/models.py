@@ -82,7 +82,8 @@ class Documento(models.Model):
         "arquivo PDF", upload_to="documentos/", blank=True, validators=[conferir_pdf]
     )
     hash = models.CharField("hash", max_length=64, unique=True, null=True, editable=False)
-    hash_processado = models.CharField(max_length=64, blank=True, editable=False)    
+    hash_processado = models.CharField(max_length=64, blank=True, editable=False)
+    versao_leitura = models.PositiveIntegerField(default=0, editable=False)
 
     # Preenchidos pelo Django.
     criado_em = models.DateTimeField("criado em", auto_now_add=True)

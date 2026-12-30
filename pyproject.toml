@@ -12,6 +12,7 @@ dependencies = [
     "drf-spectacular>=0.30.0",
     "gunicorn>=27.0.1",
     "openai>=3.76.1",
+    "pdfplumber>=0.11.11",
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.11",
     "pypdf>=7.4.2",
